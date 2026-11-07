@@ -6,7 +6,6 @@ import {
   XCircle,
   Users,
   Utensils,
-  MessageSquare,
   Sparkles,
   Send,
   AlertCircle,
@@ -29,7 +28,6 @@ export default function RSVP() {
   const [attendance, setAttendance] = useState({});
   const [dietary, setDietary] = useState({});
   const [generalDietary, setGeneralDietary] = useState('');
-  const [notes, setNotes] = useState('');
 
   // Submission lifecycle state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -126,13 +124,17 @@ export default function RSVP() {
     setSubmitError(null);
 
     // Format submission payload
+    const hasAnyAttending = selectedParty.partyMembers.some((member) => attendance[member]);
+
     const attendanceSummary = selectedParty.partyMembers
       .map((member) => `${member}: ${attendance[member] ? 'Attending' : 'Declined'}`)
       .join(' | ');
 
-    const dietarySummary = selectedParty.partyMembers
-      .map((member) => `${member}: ${dietary[member] || 'None'}`)
-      .join(' | ') + (generalDietary ? ` (Note: ${generalDietary})` : '');
+    const dietarySummary = hasAnyAttending
+      ? selectedParty.partyMembers
+          .map((member) => `${member}: ${attendance[member] ? (dietary[member] || 'No Restrictions') : 'Declined'}`)
+          .join(' | ') + (generalDietary.trim() ? ` (Note: ${generalDietary.trim()})` : '')
+      : 'N/A (All Declined)';
 
     const submissionData = {
       'form-name': rsvp.formName,
@@ -140,35 +142,46 @@ export default function RSVP() {
       party_members: selectedParty.partyMembers.join(', '),
       attendance: attendanceSummary,
       dietary_restrictions: dietarySummary,
-      notes: notes.trim(),
-      submitted_at: new Date().toISOString(),
+      notes: '',
+      submitted_at: new Date().toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      }),
     };
 
     try {
-      // 1. Submit to Netlify Forms (standard URL-encoded POST)
-      await fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: encodeFormData(submissionData),
-      });
-
-      // 2. If Google Sheets Webhook is configured, post in background
+      // 1. Post to Google Sheets Webhook
       if (rsvp.googleSheetWebhookUrl) {
         fetch(rsvp.googleSheetWebhookUrl, {
           method: 'POST',
           mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(submissionData),
         }).catch((err) => {
           console.warn('Google Sheets Webhook submission error (handled gracefully):', err);
         });
       }
 
+      // 2. Submit to Netlify Forms (for production hosting)
+      try {
+        await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: encodeFormData(submissionData),
+        });
+      } catch (netlifyErr) {
+        // Ignored on local dev environment
+        console.warn('Netlify form submission note:', netlifyErr);
+      }
+
       setIsSubmitted(true);
       triggerConfetti();
     } catch (err) {
       console.error('RSVP submission error:', err);
-      // Even if network glitches, mark submitted if Netlify bot captured or show retry
       setSubmitError('There was a temporary issue submitting your RSVP. Please try again.');
     } finally {
       setIsSubmitting(false);
@@ -184,9 +197,12 @@ export default function RSVP() {
     setAttendance({});
     setDietary({});
     setGeneralDietary('');
-    setNotes('');
     setSubmitError(null);
   };
+
+  const hasAnyAttending = selectedParty
+    ? selectedParty.partyMembers.some((member) => attendance[member])
+    : false;
 
   return (
     <section id="rsvp" className="py-20 lg:py-28 bg-[#FAF7F2] relative">
@@ -453,9 +469,9 @@ export default function RSVP() {
                 ))}
               </div>
 
-              {/* Additional Dietary & Notes */}
-              <div className="space-y-4">
-                <div>
+              {/* Additional Dietary Instructions (hidden if declining) */}
+              {hasAnyAttending && (
+                <div className="animate-in fade-in duration-200">
                   <label className="block text-xs uppercase tracking-wider text-[#8C7A6B] font-semibold mb-1">
                     Special Dietary Instructions / Severe Allergies (Optional)
                   </label>
@@ -467,20 +483,7 @@ export default function RSVP() {
                     className="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E8DFD1] text-xs text-[#4A3F35] focus:outline-none focus:ring-1 focus:ring-[#C5A880]"
                   />
                 </div>
-
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-[#8C7A6B] font-semibold mb-1">
-                    A Note For {couple.bride} & {couple.groom} (Optional)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Share a favorite memory, well wishes, or song recommendation..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E8DFD1] text-xs text-[#4A3F35] focus:outline-none focus:ring-1 focus:ring-[#C5A880]"
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Error warning if submit fails */}
               {submitError && (

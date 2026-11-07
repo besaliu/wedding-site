@@ -327,8 +327,8 @@ export const weddingConfig = {
     sectionTitle: "RSVP",
     sectionSubtitle: "Please enter your name to find your invitation and confirm your attendance by July 15, 2027.",
     formName: "wedding-rsvp",
-    // Optional Google Sheets Webhook URL (leave empty or set in .env/config)
-    googleSheetWebhookUrl: "",
+    // Google Sheets Webhook URL
+    googleSheetWebhookUrl: "https://script.google.com/macros/s/AKfycbyCG7fV1QJyG1nUlGxYzK-vpzegx_sJ_e6cfO5mozZjY00ti-KvQJ8re1Il15s6OMrMaw/exec",
     deadline: "July 15, 2027",
     dietaryOptions: [
       "No Restrictions",
