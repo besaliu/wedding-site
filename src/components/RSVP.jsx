@@ -49,11 +49,20 @@ export default function RSVP() {
 
   const refreshSuggestions = (query) => {
     if (canSearchQuery(query)) {
-      const matches = searchGuests(query).filter((guest) => !selectedIds.has(guest.id));
+      const allMatches = searchGuests(query);
+      const matches = allMatches.filter((guest) => !selectedIds.has(guest.id));
       setSuggestions(matches);
+      if (matches.length === 0 && allMatches.length > 0) {
+        setAlreadyAddedMessage('That guest is already on this RSVP. Search for another name to add someone else.');
+        setSearchError(false);
+      } else {
+        setSearchError(matches.length === 0);
+        setAlreadyAddedMessage('');
+      }
       return matches;
     }
     setSuggestions([]);
+    setSearchError(false);
     return [];
   };
 
@@ -366,7 +375,7 @@ export default function RSVP() {
                     Find Your Invitation
                   </h3>
                   <p className="text-[#8C7A6B] text-xs sm:text-sm font-light">
-                    Search by name, then add each invited guest you are RSVPing for. You can add more than one person and remove anyone added by mistake.
+                    Search by first name, last name, or both, then add each invited guest you are RSVPing for. You can add more than one person and remove anyone added by mistake.
                   </p>
                 </div>
 
@@ -402,28 +411,34 @@ export default function RSVP() {
                     </button>
                   </div>
 
-                  {/* Auto-complete Suggestions Dropdown */}
+                  {/* Matching guests */}
                   {suggestions.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-[#E8DFD1] divide-y divide-[#E8DFD1]/60 z-20 overflow-hidden max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-2">
-                      {suggestions.map((guest) => (
-                        <button
-                          key={guest.id}
-                          type="button"
-                          onClick={() => addGuest(guest)}
-                          className="w-full p-4 text-left hover:bg-[#FAF7F2] transition-colors flex items-center justify-between gap-3"
-                        >
-                          <div>
-                            <div className="font-serif text-lg text-[#4A3F35]">{getGuestDisplayName(guest)}</div>
-                            <div className="text-xs text-[#8C7A6B] font-light">
-                              {getGuestHint(guest)}
+                    <div className="mt-2 bg-white rounded-2xl shadow-xl border border-[#E8DFD1] overflow-hidden animate-in fade-in slide-in-from-top-2">
+                      <div className="px-4 py-2.5 bg-[#FAF7F2] border-b border-[#E8DFD1]/60 text-[11px] uppercase tracking-wider text-[#8C7A6B] font-semibold">
+                        {suggestions.length} matching {suggestions.length === 1 ? 'guest' : 'guests'}
+                        {suggestions.length > 6 ? ' · scroll to see everyone' : ''}
+                      </div>
+                      <div className="divide-y divide-[#E8DFD1]/60 max-h-[28rem] overflow-y-auto">
+                        {suggestions.map((guest) => (
+                          <button
+                            key={guest.id}
+                            type="button"
+                            onClick={() => addGuest(guest)}
+                            className="w-full p-4 text-left hover:bg-[#FAF7F2] transition-colors flex items-center justify-between gap-3"
+                          >
+                            <div>
+                              <div className="font-serif text-lg text-[#4A3F35]">{getGuestDisplayName(guest)}</div>
+                              <div className="text-xs text-[#8C7A6B] font-light">
+                                {getGuestHint(guest)}
+                              </div>
                             </div>
-                          </div>
-                          <span className="inline-flex items-center space-x-1 text-xs text-[#C5A880] uppercase tracking-wider font-semibold flex-shrink-0">
-                            <UserPlus className="w-3.5 h-3.5" />
-                            <span>Add</span>
-                          </span>
-                        </button>
-                      ))}
+                            <span className="inline-flex items-center space-x-1 text-xs text-[#C5A880] uppercase tracking-wider font-semibold flex-shrink-0">
+                              <UserPlus className="w-3.5 h-3.5" />
+                              <span>Add</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
