@@ -397,7 +397,7 @@ export default function RSVP() {
                           handleSearchSubmit(e);
                         }
                       }}
-                      placeholder="e.g. Sam Liu, Huiling Huang, 黄惠玲..."
+                      placeholder="e.g. Sam Liu"
                       autoComplete="off"
                       className="w-full pl-11 pr-28 py-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] text-[#4A3F35] text-sm focus:outline-none focus:ring-2 focus:ring-[#C5A880]/50 focus:border-[#C5A880] transition-all"
                     />
@@ -466,19 +466,17 @@ export default function RSVP() {
               {selectedGuests.length > 0 && (
                 <>
                   {/* Selected guests banner */}
-                  <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="inline-flex items-center space-x-1.5 text-xs uppercase tracking-wider text-[#C5A880] font-semibold mb-1">
-                        <Users className="w-3.5 h-3.5" />
-                        <span>Guests on this RSVP</span>
-                      </div>
-                      <h3 className="font-serif text-2xl sm:text-3xl text-[#4A3F35] font-normal">
-                        {selectedGuests.length} {selectedGuests.length === 1 ? 'guest' : 'guests'}
-                      </h3>
-                      <p className="text-xs text-[#8C7A6B] font-light mt-0.5">
-                        Set attendance and dietary notes for each person, then submit once.
-                      </p>
+                  <div className="max-w-xl mx-auto px-6 py-5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1]">
+                    <div className="inline-flex items-center space-x-1.5 text-xs uppercase tracking-wider text-[#C5A880] font-semibold">
+                      <Users className="w-3.5 h-3.5" />
+                      <span>Guests on this RSVP</span>
                     </div>
+                    <h3 className="font-serif text-2xl sm:text-3xl text-[#4A3F35] font-normal mt-2">
+                      {selectedGuests.length} {selectedGuests.length === 1 ? 'guest' : 'guests'}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#8C7A6B] font-light mt-2 leading-relaxed">
+                      Set attendance and dietary notes for each person, then submit once.
+                    </p>
                   </div>
 
                   {/* Per-Guest Attendance & Dietary Selection */}
