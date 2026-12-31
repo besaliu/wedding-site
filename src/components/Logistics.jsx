@@ -63,6 +63,9 @@ export default function Logistics() {
     setTimeout(() => setCopiedAddress(false), 2500);
   };
 
+  const ceremonyVenue = logistics.ceremonyVenue;
+  const hasCeremonyAddress = Boolean(ceremonyVenue?.googleMapsUrl);
+
   return (
     <section id="logistics" className="py-20 lg:py-28 bg-[#FAF7F2] relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -85,20 +88,49 @@ export default function Logistics() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-16">
           {/* Venue Card */}
           <div className="lg:col-span-2 bg-white rounded-2xl p-6 sm:p-8 border border-[#E8DFD1] shadow-card flex flex-col justify-between">
-            <div>
-              <div className="flex items-center space-x-2 text-xs uppercase tracking-wider text-[#C5A880] font-semibold mb-2">
-                <MapPin className="w-4 h-4" />
-                <span>The Venue</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <div className="flex items-center space-x-2 text-xs uppercase tracking-wider text-[#C5A880] font-semibold mb-2">
+                  <MapPin className="w-4 h-4" />
+                  <span>Ceremony</span>
+                </div>
+                <h3 className="font-serif text-3xl text-[#4A3F35] font-normal mb-2">
+                  {ceremonyVenue.name}
+                </h3>
+                <p className="text-[#6C5840] text-base font-light">
+                  {ceremonyVenue.address}
+                </p>
+                <p className="text-[#8C7A6B] text-xs font-light mt-3 leading-relaxed">
+                  {ceremonyVenue.note}
+                </p>
+                {hasCeremonyAddress && (
+                  <a
+                    href={ceremonyVenue.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center space-x-2 mt-4 px-5 py-2.5 rounded-full bg-[#4A3F35] text-[#FAF7F2] text-xs uppercase tracking-wider font-semibold hover:bg-[#32281D] transition-colors shadow-sm"
+                  >
+                    <span>Church Directions</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
-              <h3 className="font-serif text-3xl text-[#4A3F35] font-normal mb-2">
-                {logistics.venue.name}
-              </h3>
-              <p className="text-[#6C5840] text-base font-light">
-                {logistics.venue.address}, {logistics.venue.city}
-              </p>
-              <p className="text-[#8C7A6B] text-xs font-light mt-3 leading-relaxed">
-                {logistics.venue.note}
-              </p>
+
+              <div>
+                <div className="flex items-center space-x-2 text-xs uppercase tracking-wider text-[#C5A880] font-semibold mb-2">
+                  <MapPin className="w-4 h-4" />
+                  <span>Reception</span>
+                </div>
+                <h3 className="font-serif text-3xl text-[#4A3F35] font-normal mb-2">
+                  {logistics.venue.name}
+                </h3>
+                <p className="text-[#6C5840] text-base font-light">
+                  {logistics.venue.address}, {logistics.venue.city}
+                </p>
+                <p className="text-[#8C7A6B] text-xs font-light mt-3 leading-relaxed">
+                  {logistics.venue.note}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 mt-6 pt-6 border-t border-[#E8DFD1]/60">
@@ -108,7 +140,7 @@ export default function Logistics() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-full bg-[#4A3F35] text-[#FAF7F2] text-xs uppercase tracking-wider font-semibold hover:bg-[#32281D] transition-colors shadow-sm"
               >
-                <span>Google Maps Directions</span>
+                <span>Reception Directions</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
 
@@ -122,7 +154,7 @@ export default function Logistics() {
                     <span>Address Copied!</span>
                   </>
                 ) : (
-                  <span>Copy Address</span>
+                  <span>Copy Reception Address</span>
                 )}
               </button>
             </div>
@@ -205,7 +237,7 @@ export default function Logistics() {
                     <span className="p-1.5 rounded-full bg-white text-[#8C7A6B] border border-[#E8DFD1]/60">
                       {index === 0 && <Clock className="w-3.5 h-3.5" />}
                       {index === 1 && <Sparkles className="w-3.5 h-3.5 text-[#C5A880]" />}
-                      {index === 2 && <Utensils className="w-3.5 h-3.5" />}
+                      {index === 2 && <Car className="w-3.5 h-3.5" />}
                       {index === 3 && <Utensils className="w-3.5 h-3.5 text-[#C5A880]" />}
                       {index === 4 && <Music className="w-3.5 h-3.5" />}
                       {index === 5 && <Sparkles className="w-3.5 h-3.5" />}

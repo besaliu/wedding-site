@@ -1,31 +1,27 @@
 import React from 'react';
-import { ChevronDown, Calendar, MapPin } from 'lucide-react';
+import { Calendar, MapPin } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
 
 export default function Hero() {
   const { hero, couple, logistics } = weddingConfig;
 
   return (
-    <section className="relative min-h-[92vh] lg:min-h-screen flex items-center justify-center text-center overflow-hidden">
+    <section className="relative min-h-[92vh] lg:min-h-screen flex items-end justify-center text-center overflow-hidden">
       {/* Background Image with Warm Gradient Overlay */}
       <div className="absolute inset-0 z-0">
         <img
           src={hero.backgroundImage}
           alt={`${couple.bride} and ${couple.groom}`}
-          className="w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.03] transform scale-105 transition-transform duration-1000 ease-out"
+          className={`w-full h-full object-cover ${hero.backgroundPosition || 'object-center'} filter brightness-[0.88] contrast-[1.03]`}
         />
         {/* Warm tint overlays for warm beige aesthetic */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#2D2721]/50 via-transparent to-[#FAF7F2]" />
-        <div className="absolute inset-0 bg-[#4A3F35]/15 mix-blend-multiply" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#2D2721]/35 via-transparent to-[#2D2721]/55" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#FAF7F2] via-[#FAF7F2]/20 to-transparent" />
+        <div className="absolute inset-0 bg-[#4A3F35]/10 mix-blend-multiply" />
       </div>
 
       {/* Hero Content */}
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 flex flex-col items-center">
-        {/* Eyebrow */}
-        <div className="inline-flex items-center space-x-2 mb-4 px-4 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white/95 text-xs sm:text-sm tracking-[0.25em] uppercase font-light">
-          <span>{hero.eyebrow}</span>
-        </div>
-
+      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-20 flex flex-col items-center">
         {/* Names */}
         <h1 className="font-serif text-5xl sm:text-7xl lg:text-8xl text-white font-normal tracking-wide drop-shadow-md my-2">
           {hero.title}
@@ -64,16 +60,6 @@ export default function Hero() {
           </a>
         </div>
       </div>
-
-      {/* Floating Scroll Indicator */}
-      <a
-        href="#countdown-section"
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-white/80 hover:text-white flex flex-col items-center space-y-1 transition-colors animate-bounce"
-        aria-label="Scroll down to countdown"
-      >
-        <span className="text-[10px] uppercase tracking-widest font-light">Scroll</span>
-        <ChevronDown className="w-4 h-4" />
-      </a>
     </section>
   );
 }

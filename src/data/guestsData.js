@@ -10,14 +10,14 @@ export const guestList = [
     primaryName: "Alex",
     partyMembers: ["Alex"],
     partySize: 1,
-    group: "Best Woman",
+    group: "Maid of Honor",
   },
   {
     id: "guest-2",
     primaryName: "Helen",
     partyMembers: ["Helen"],
     partySize: 1,
-    group: "Bridesmaid",
+    group: "Sister of the Bride",
   },
   {
     id: "guest-3",

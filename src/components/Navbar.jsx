@@ -18,7 +18,6 @@ export default function Navbar() {
     { name: 'Our Story', href: '#story' },
     { name: 'Wedding Party', href: '#wedding-party' },
     { name: 'Schedule & Venue', href: '#logistics' },
-    { name: 'Hotel Block', href: '#hotel' },
     { name: 'Registry', href: '#registry' },
     { name: 'FAQ', href: '#faq' },
   ];

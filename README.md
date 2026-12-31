@@ -56,7 +56,6 @@ wedding-site/
 │       ├── PhotoModal.jsx     # Lightbox modal for enlarged photos
 │       ├── WeddingParty.jsx   # 10-person bridal party carousel with tabs
 │       ├── Logistics.jsx      # Venue, calendar sync, & schedule flow
-│       ├── HotelBlock.jsx     # Hotel partner & discount code
 │       ├── Registry.jsx       # 3 Cash funds, QR codes, & deep links
 │       ├── FAQ.jsx            # Accordion FAQ
 │       ├── RSVP.jsx           # Strict guest lookup & RSVP submission

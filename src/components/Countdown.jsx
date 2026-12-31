@@ -77,7 +77,7 @@ export default function Countdown() {
         )}
 
         <p className="mt-6 text-xs text-[#8C7A6B] tracking-wide italic">
-          Until we say &quot;I do&quot; at {weddingConfig.logistics.venue.name}
+          Until we say &quot;I do&quot; at {weddingConfig.logistics.ceremonyVenue.name}
         </p>
       </div>
     </section>

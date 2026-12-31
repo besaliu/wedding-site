@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Heart, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
 
 export default function WeddingParty() {
@@ -171,41 +171,45 @@ export default function WeddingParty() {
                   <div className="h-full bg-white rounded-2xl overflow-hidden border border-[#E8DFD1] shadow-card hover:shadow-soft transition-all duration-300 flex flex-col group">
                     {/* Portrait Photo */}
                     <div className="relative h-72 sm:h-80 overflow-hidden bg-[#F5EFE6]">
-                      <img
-                        src={member.image}
-                        alt={member.name}
-                        className="w-full h-full object-cover object-center filter grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500"
-                        loading="lazy"
-                      />
-                      {/* Subtle gradient overlay at bottom of photo */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
+                      {member.image ? (
+                        <>
+                          <img
+                            src={member.image}
+                            alt={member.name}
+                            className={`w-full h-full object-cover ${member.imagePosition || 'object-center'} filter grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500`}
+                            loading="lazy"
+                          />
+                          {/* Subtle gradient overlay at bottom of photo */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <span className="font-serif text-6xl text-[#C5A880] font-normal tracking-wide">
+                            {member.name.charAt(0)}
+                          </span>
+                        </div>
+                      )}
 
                       {/* Badge overlay on image */}
-                      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
-                        <span className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md text-[11px] font-medium tracking-wider uppercase border border-white/20">
+                      <div className={`absolute bottom-3 left-3 ${member.image ? 'text-white' : 'text-[#4A3F35]'}`}>
+                        <span className={`px-3 py-1 rounded-full backdrop-blur-md text-[11px] font-medium tracking-wider uppercase border ${
+                          member.image
+                            ? 'bg-black/40 border-white/20'
+                            : 'bg-white/80 border-[#E8DFD1]'
+                        }`}>
                           {member.role}
-                        </span>
-                        <span className="text-xs text-white/90 font-light">
-                          {member.relation}
                         </span>
                       </div>
                     </div>
 
                     {/* Member Details */}
-                    <div className="p-6 flex-1 flex flex-col justify-between">
-                      <div>
-                        <h3 className="font-serif text-2xl text-[#4A3F35] font-normal mb-2">
-                          {member.name}
-                        </h3>
-                        <p className="text-[#6C5840] text-sm font-light leading-relaxed">
-                          {member.blurb}
-                        </p>
-                      </div>
-
-                      <div className="pt-4 mt-4 border-t border-[#E8DFD1]/60 flex items-center justify-between text-xs text-[#8C7A6B]">
-                        <span className="italic">{weddingConfig.couple.monogram} Wedding Party</span>
-                        <Heart className="w-3.5 h-3.5 text-[#C5A880]" />
-                      </div>
+                    <div className="p-6 flex-1">
+                      <h3 className="font-serif text-2xl text-[#4A3F35] font-normal mb-2">
+                        {member.name}
+                      </h3>
+                      <p className="text-[#6C5840] text-sm font-light leading-relaxed">
+                        {member.blurb}
+                      </p>
                     </div>
                   </div>
                 </div>

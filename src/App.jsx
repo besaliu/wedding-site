@@ -5,7 +5,6 @@ import Countdown from './components/Countdown';
 import OurStory from './components/OurStory';
 import WeddingParty from './components/WeddingParty';
 import Logistics from './components/Logistics';
-import HotelBlock from './components/HotelBlock';
 import Registry from './components/Registry';
 import FAQ from './components/FAQ';
 import RSVP from './components/RSVP';
@@ -21,7 +20,6 @@ export default function App() {
         <OurStory />
         <WeddingParty />
         <Logistics />
-        <HotelBlock />
         <Registry />
         <FAQ />
         <RSVP />
