@@ -210,7 +210,25 @@ function normalize(value) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ')
     .trim();
+}
+
+function tokens(value) {
+  return normalize(value).split(/\s+/).filter(Boolean);
+}
+
+function guestHaystack(guest) {
+  return normalize([guest.name, guest.chineseName].filter(Boolean).join(' '));
+}
+
+function matchScore(guest, cleanQuery, queryTokens) {
+  const haystack = guestHaystack(guest);
+  const name = normalize(guest.name);
+  if (name === cleanQuery || haystack === cleanQuery) return 4;
+  if (name.startsWith(cleanQuery) || haystack.startsWith(cleanQuery)) return 3;
+  if (queryTokens.every((token) => name.split(' ').some((part) => part.startsWith(token)))) return 2;
+  return 1;
 }
 
 export function hasCjk(value) {
@@ -270,16 +288,20 @@ export function getGuestHint(guest, list = guestList) {
 /**
  * Search invited guests by English/pinyin name or Chinese characters.
  * Partial character input such as 惠玲 matches 黄惠玲.
+ * Multi-word queries match even when a middle name sits between them,
+ * so "Jose Maldonado" finds Jose Francisco Maldonado.
  */
 export function searchGuests(query) {
   if (!canSearchQuery(query)) return [];
 
   const cleanQuery = normalize(query);
+  const queryTokens = tokens(query);
 
-  return guestList.filter((guest) => {
-    const haystack = normalize(
-      [guest.name, guest.chineseName].filter(Boolean).join(' ')
-    );
-    return haystack.includes(cleanQuery);
-  });
+  return guestList
+    .filter((guest) => {
+      const haystack = guestHaystack(guest);
+      if (haystack.includes(cleanQuery)) return true;
+      return queryTokens.length > 0 && queryTokens.every((token) => haystack.includes(token));
+    })
+    .sort((a, b) => matchScore(b, cleanQuery, queryTokens) - matchScore(a, cleanQuery, queryTokens));
 }

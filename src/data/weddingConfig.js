@@ -10,7 +10,6 @@ export const weddingConfig = {
     bride: "Cristalyn",
     groom: "Ben",
     monogram: "B & C",
-    hashtag: "#BenAndCristalyn",
     weddingDate: "Sunday, June 27, 2027",
     ceremonyTime: "3:00 PM PST",
     // Countdown target ISO string

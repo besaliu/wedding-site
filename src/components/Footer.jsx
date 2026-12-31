@@ -18,14 +18,9 @@ export default function Footer() {
         </div>
 
         {/* Closing Note */}
-        <p className="font-serif text-xl sm:text-2xl text-[#6C5840] italic font-normal mb-4">
+        <p className="font-serif text-xl sm:text-2xl text-[#6C5840] italic font-normal mb-8">
           With all our love, {couple.bride} & {couple.groom}
         </p>
-
-        {/* Hashtag */}
-        <div className="inline-block px-4 py-1.5 rounded-full bg-white border border-[#E8DFD1] text-xs font-mono text-[#8C7A6B] tracking-wider mb-8 shadow-xs">
-          {couple.hashtag}
-        </div>
 
         {/* Date & Location */}
         <div className="text-xs uppercase tracking-widest text-[#8C7A6B] font-medium mb-10">
