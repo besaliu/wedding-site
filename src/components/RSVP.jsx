@@ -397,7 +397,7 @@ export default function RSVP() {
                           handleSearchSubmit(e);
                         }
                       }}
-                      placeholder="e.g. Sam Liu, Huiling Huang, 黄惠玲..."
+                      placeholder="e.g. Sam Liu"
                       autoComplete="off"
                       className="w-full pl-11 pr-28 py-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] text-[#4A3F35] text-sm focus:outline-none focus:ring-2 focus:ring-[#C5A880]/50 focus:border-[#C5A880] transition-all"
                     />
