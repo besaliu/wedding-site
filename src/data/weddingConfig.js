@@ -39,7 +39,7 @@ export const weddingConfig = {
         date: "September 2024",
         title: "Where We First Met",
         description: "Our paths first crossed at Vintage Faith Church's Young Adults group at The Abbey in Santa Cruz. We quickly became close friends going to many different church events together and growing in our faith together.",
-        image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80",
+        image: "public/firstdate.jpeg",
         location: "The Abbey • Santa Cruz, CA",
       },
       {
