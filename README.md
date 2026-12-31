@@ -59,7 +59,7 @@ wedding-site/
 │       ├── Registry.jsx       # 3 Cash funds, QR codes, & deep links
 │       ├── FAQ.jsx            # Accordion FAQ
 │       ├── RSVP.jsx           # Guest search, multi-guest RSVP, & submission
-│       └── Footer.jsx         # Sign-off, hashtag, & back-to-top
+│       └── Footer.jsx         # Sign-off & back-to-top
 ```
 
 ---
