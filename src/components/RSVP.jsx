@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Search,
@@ -15,7 +15,13 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
-import { searchGuests, getGuestLabel, getGuestHint } from '../data/guestsData';
+import {
+  searchGuests,
+  getGuestLabel,
+  getGuestHint,
+  getGuestDisplayName,
+  canSearchQuery,
+} from '../data/guestsData';
 
 export default function RSVP() {
   const { rsvp, couple } = weddingConfig;
@@ -38,9 +44,11 @@ export default function RSVP() {
   const [submitError, setSubmitError] = useState(null);
 
   const selectedIds = new Set(selectedGuests.map((guest) => guest.id));
+  const isComposingRef = useRef(false);
+  const searchInputRef = useRef(null);
 
   const refreshSuggestions = (query) => {
-    if (query.trim().length >= 2) {
+    if (canSearchQuery(query)) {
       const matches = searchGuests(query).filter((guest) => !selectedIds.has(guest.id));
       setSuggestions(matches);
       return matches;
@@ -49,13 +57,31 @@ export default function RSVP() {
     return [];
   };
 
-  // Handle typing in guest name input
-  const handleSearchChange = (e) => {
-    const query = e.target.value;
+  const applySearchQuery = (query) => {
     setSearchQuery(query);
     setSearchError(false);
     setAlreadyAddedMessage('');
     refreshSuggestions(query);
+  };
+
+  // Keep the controlled value in sync while composing so React does not wipe
+  // the input, but wait until composition ends before searching.
+  const handleSearchChange = (e) => {
+    const query = e.target.value;
+    if (isComposingRef.current || e.nativeEvent.isComposing) {
+      setSearchQuery(query);
+      return;
+    }
+    applySearchQuery(query);
+  };
+
+  const handleCompositionStart = () => {
+    isComposingRef.current = true;
+  };
+
+  const handleCompositionEnd = (e) => {
+    isComposingRef.current = false;
+    applySearchQuery(e.target.value);
   };
 
   const addGuest = (guest) => {
@@ -92,10 +118,17 @@ export default function RSVP() {
   // Execute search button / Enter key
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    if (isComposingRef.current) return;
 
-    const allMatches = searchGuests(searchQuery);
+    const query = (searchInputRef.current?.value ?? searchQuery).trim();
+    if (!query) return;
+    if (query !== searchQuery) {
+      applySearchQuery(query);
+    }
+
+    const allMatches = searchGuests(query);
     const availableMatches = allMatches.filter((guest) => !selectedIds.has(guest.id));
+    setSearchQuery(query);
 
     if (availableMatches.length === 1) {
       addGuest(availableMatches[0]);
@@ -294,7 +327,7 @@ export default function RSVP() {
                 </h4>
                 {selectedGuests.map((guest) => (
                   <div key={guest.id} className="flex items-center justify-between text-sm gap-3">
-                    <span className="font-medium text-[#4A3F35]">{getGuestLabel(guest)}</span>
+                    <span className="font-medium text-[#4A3F35]">{getGuestDisplayName(guest)}</span>
                     <span
                       className={`px-3 py-0.5 rounded-full text-xs font-semibold ${
                         attendance[guest.id]
@@ -340,16 +373,23 @@ export default function RSVP() {
                 <div className="relative">
                   <div className="relative">
                     <input
+                      ref={searchInputRef}
                       type="text"
                       value={searchQuery}
                       onChange={handleSearchChange}
+                      onCompositionStart={handleCompositionStart}
+                      onCompositionEnd={handleCompositionEnd}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
+                          if (isComposingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) {
+                            return;
+                          }
                           e.preventDefault();
                           handleSearchSubmit(e);
                         }
                       }}
-                      placeholder="e.g. Sam Liu, Sandra Maldonado..."
+                      placeholder="e.g. Sam Liu, Huiling Huang, 黄惠玲..."
+                      autoComplete="off"
                       className="w-full pl-11 pr-28 py-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] text-[#4A3F35] text-sm focus:outline-none focus:ring-2 focus:ring-[#C5A880]/50 focus:border-[#C5A880] transition-all"
                     />
                     <Search className="w-5 h-5 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -373,7 +413,7 @@ export default function RSVP() {
                           className="w-full p-4 text-left hover:bg-[#FAF7F2] transition-colors flex items-center justify-between gap-3"
                         >
                           <div>
-                            <div className="font-serif text-lg text-[#4A3F35]">{guest.name}</div>
+                            <div className="font-serif text-lg text-[#4A3F35]">{getGuestDisplayName(guest)}</div>
                             <div className="text-xs text-[#8C7A6B] font-light">
                               {getGuestHint(guest)}
                             </div>
@@ -443,7 +483,7 @@ export default function RSVP() {
                               Guest {idx + 1}
                             </span>
                             <div className="font-serif text-xl text-[#4A3F35] font-normal">
-                              {guest.name}
+                              {getGuestDisplayName(guest)}
                             </div>
                             <div className="text-xs text-[#8C7A6B] font-light mt-0.5">
                               {getGuestHint(guest)}
@@ -483,7 +523,7 @@ export default function RSVP() {
                               type="button"
                               onClick={() => removeGuest(guest.id)}
                               className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl border border-[#E8DFD1] text-[#8C7A6B] text-xs uppercase tracking-wider font-medium hover:bg-white hover:text-[#4A3F35] transition-colors"
-                              aria-label={`Remove ${guest.name} from this RSVP`}
+                              aria-label={`Remove ${getGuestDisplayName(guest)} from this RSVP`}
                             >
                               <X className="w-3.5 h-3.5" />
                               <span>Remove</span>

@@ -26,13 +26,13 @@ export const guestList = [
   { id: "guest-may-hui", name: "May Hui", note: "Grandpa's sister", side: "Ben" },
   { id: "guest-colleen-hui", name: "Colleen Hui", note: "Jinny's cousin", side: "Ben" },
   { id: "guest-carolyn-chen", name: "Carolyn Chen", note: "Jinny's cousin & daughter", side: "Ben" },
-  { id: "guest-zuo-sheng-chen", name: "Zuo Sheng Chen", note: "作生陈 da jiu jiu", side: "Ben" },
-  { id: "guest-huiling-huang", name: "Huiling Huang", note: "黄惠玲 da jiu mu", side: "Ben" },
+  { id: "guest-zuo-sheng-chen", name: "Zuo Sheng Chen", chineseName: "作生陈", note: "da jiu jiu", side: "Ben" },
+  { id: "guest-huiling-huang", name: "Huiling Huang", chineseName: "黄惠玲", note: "da jiu mu", side: "Ben" },
   { id: "guest-xiaoting-chen", name: "XiaoTing Chen", note: "", side: "Ben" },
-  { id: "guest-zuo-hu-chen-1", name: "Zuo Hu Chen", note: "作胡陈 san jiu jiu", side: "Ben" },
+  { id: "guest-zuo-hu-chen-1", name: "Zuo Hu Chen", chineseName: "作胡陈", note: "san jiu jiu", side: "Ben" },
   { id: "guest-jiahui-chen", name: "JiaHui Chen", note: "", side: "Ben" },
-  { id: "guest-zuo-hu-chen-2", name: "Zuo Hu Chen", note: "作护陈 si jiu jiu", side: "Ben" },
-  { id: "guest-qihao-lin", name: "QiHao Lin", note: "齐好林 si jiu mu", side: "Ben" },
+  { id: "guest-zuo-hu-chen-2", name: "Zuo Hu Chen", chineseName: "作护陈", note: "si jiu jiu", side: "Ben" },
+  { id: "guest-qihao-lin", name: "QiHao Lin", chineseName: "齐好林", note: "si jiu mu", side: "Ben" },
   { id: "guest-ming-chen", name: "Ming Chen", note: "", side: "Ben" },
   { id: "guest-derek-yu", name: "Derek Yu", note: "", side: "Ben" },
   { id: "guest-cuiting-chen", name: "CuiTing Chen", note: "", side: "Ben" },
@@ -212,6 +212,20 @@ function normalize(value) {
     .trim();
 }
 
+export function hasCjk(value) {
+  return /[\u3400-\u9fff]/.test(value || '');
+}
+
+export function canSearchQuery(query) {
+  const trimmed = (query || '').trim();
+  if (!trimmed) return false;
+  return hasCjk(trimmed) || trimmed.length >= 2;
+}
+
+export function getGuestDisplayName(guest) {
+  return guest.chineseName ? `${guest.name} ${guest.chineseName}` : guest.name;
+}
+
 function duplicateNameCounts(list = guestList) {
   const counts = {};
   list.forEach((guest) => {
@@ -224,14 +238,15 @@ function duplicateNameCounts(list = guestList) {
  * Human-readable label that keeps duplicate names distinguishable.
  */
 export function getGuestLabel(guest, list = guestList) {
+  const displayName = getGuestDisplayName(guest);
   const counts = duplicateNameCounts(list);
   if (counts[guest.name] === 1) {
-    return guest.note ? `${guest.name} (${guest.note})` : guest.name;
+    return guest.note ? `${displayName} (${guest.note})` : displayName;
   }
 
   const sameName = list.filter((entry) => entry.name === guest.name);
-  if (guest.note) {
-    return `${guest.name} (${guest.note})`;
+  if (guest.chineseName || guest.note) {
+    return guest.note ? `${displayName} (${guest.note})` : displayName;
   }
 
   const indistinguishable = sameName.filter((entry) => !entry.note && entry.side === guest.side);
@@ -262,16 +277,18 @@ export function getGuestHint(guest, list = guestList) {
 }
 
 /**
- * Search invited guests by name. Notes are included so relationship hints
- * and alternate spellings in parentheses can still find the person.
+ * Search invited guests by English/pinyin name, Chinese characters, or notes.
+ * Partial character input such as 惠玲 matches 黄惠玲.
  */
 export function searchGuests(query) {
-  if (!query || query.trim().length < 2) return [];
+  if (!canSearchQuery(query)) return [];
 
   const cleanQuery = normalize(query);
 
   return guestList.filter((guest) => {
-    const haystack = normalize([guest.name, guest.note].filter(Boolean).join(' '));
+    const haystack = normalize(
+      [guest.name, guest.chineseName, guest.note].filter(Boolean).join(' ')
+    );
     return haystack.includes(cleanQuery);
   });
 }
