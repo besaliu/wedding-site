@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Search,
@@ -11,9 +11,17 @@ import {
   AlertCircle,
   RotateCcw,
   Check,
+  X,
+  UserPlus,
 } from 'lucide-react';
 import { weddingConfig } from '../data/weddingConfig';
-import { searchGuests, guestList } from '../data/guestsData';
+import {
+  searchGuests,
+  getGuestLabel,
+  getGuestHint,
+  getGuestDisplayName,
+  canSearchQuery,
+} from '../data/guestsData';
 
 export default function RSVP() {
   const { rsvp, couple } = weddingConfig;
@@ -21,10 +29,11 @@ export default function RSVP() {
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
-  const [selectedParty, setSelectedParty] = useState(null);
+  const [selectedGuests, setSelectedGuests] = useState([]);
   const [searchError, setSearchError] = useState(false);
+  const [alreadyAddedMessage, setAlreadyAddedMessage] = useState('');
 
-  // Form responses state: Map of { [guestName]: { attending: boolean, dietary: string } }
+  // Form responses state: keyed by guest id so duplicate names stay distinct
   const [attendance, setAttendance] = useState({});
   const [dietary, setDietary] = useState({});
   const [generalDietary, setGeneralDietary] = useState('');
@@ -34,65 +43,130 @@ export default function RSVP() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
-  // Handle typing in guest name input
-  const handleSearchChange = (e) => {
-    const query = e.target.value;
-    setSearchQuery(query);
-    setSearchError(false);
+  const selectedIds = new Set(selectedGuests.map((guest) => guest.id));
+  const isComposingRef = useRef(false);
+  const searchInputRef = useRef(null);
 
-    if (query.trim().length >= 2) {
-      const matches = searchGuests(query);
+  const refreshSuggestions = (query) => {
+    if (canSearchQuery(query)) {
+      const matches = searchGuests(query).filter((guest) => !selectedIds.has(guest.id));
       setSuggestions(matches);
-    } else {
-      setSuggestions([]);
+      return matches;
     }
+    setSuggestions([]);
+    return [];
   };
 
-  // Select a party from the search results
-  const handleSelectParty = (party) => {
-    setSelectedParty(party);
-    setSuggestions([]);
-    setSearchQuery(party.primaryName);
+  const applySearchQuery = (query) => {
+    setSearchQuery(query);
     setSearchError(false);
+    setAlreadyAddedMessage('');
+    refreshSuggestions(query);
+  };
 
-    // Initialize attendance for each member to attending by default
-    const initialAttendance = {};
-    const initialDietary = {};
-    party.partyMembers.forEach((member) => {
-      initialAttendance[member] = true;
-      initialDietary[member] = 'No Restrictions';
+  // Keep the controlled value in sync while composing so React does not wipe
+  // the input, but wait until composition ends before searching.
+  const handleSearchChange = (e) => {
+    const query = e.target.value;
+    if (isComposingRef.current || e.nativeEvent.isComposing) {
+      setSearchQuery(query);
+      return;
+    }
+    applySearchQuery(query);
+  };
+
+  const handleCompositionStart = () => {
+    isComposingRef.current = true;
+  };
+
+  const handleCompositionEnd = (e) => {
+    isComposingRef.current = false;
+    applySearchQuery(e.target.value);
+  };
+
+  const addGuest = (guest) => {
+    if (selectedIds.has(guest.id)) {
+      setAlreadyAddedMessage(`${guest.name} is already on this RSVP.`);
+      setSuggestions([]);
+      setSearchQuery('');
+      return;
+    }
+
+    setSelectedGuests((prev) => [...prev, guest]);
+    setAttendance((prev) => ({ ...prev, [guest.id]: true }));
+    setDietary((prev) => ({ ...prev, [guest.id]: 'No Restrictions' }));
+    setSuggestions([]);
+    setSearchQuery('');
+    setSearchError(false);
+    setAlreadyAddedMessage('');
+  };
+
+  const removeGuest = (guestId) => {
+    setSelectedGuests((prev) => prev.filter((guest) => guest.id !== guestId));
+    setAttendance((prev) => {
+      const next = { ...prev };
+      delete next[guestId];
+      return next;
     });
-    setAttendance(initialAttendance);
-    setDietary(initialDietary);
+    setDietary((prev) => {
+      const next = { ...prev };
+      delete next[guestId];
+      return next;
+    });
   };
 
   // Execute search button / Enter key
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    if (isComposingRef.current) return;
 
-    const matches = searchGuests(searchQuery);
-    if (matches.length > 0) {
-      handleSelectParty(matches[0]);
-    } else {
-      setSearchError(true);
-      setSelectedParty(null);
+    const query = (searchInputRef.current?.value ?? searchQuery).trim();
+    if (!query) return;
+    if (query !== searchQuery) {
+      applySearchQuery(query);
     }
+
+    const allMatches = searchGuests(query);
+    const availableMatches = allMatches.filter((guest) => !selectedIds.has(guest.id));
+    setSearchQuery(query);
+
+    if (availableMatches.length === 1) {
+      addGuest(availableMatches[0]);
+      return;
+    }
+
+    if (availableMatches.length > 1) {
+      setSuggestions(availableMatches);
+      setSearchError(false);
+      setAlreadyAddedMessage('');
+      return;
+    }
+
+    if (allMatches.length > 0) {
+      setAlreadyAddedMessage('That guest is already on this RSVP. Search for another name to add someone else.');
+      setSearchError(false);
+      setSuggestions([]);
+      return;
+    }
+
+    setSearchError(true);
+    setAlreadyAddedMessage('');
+    setSuggestions([]);
   };
 
   // Toggle attending status for a member
-  const setMemberAttendance = (member, isAttending) => {
+  const setMemberAttendance = (guestId, isAttending) => {
     setAttendance((prev) => ({
       ...prev,
-      [member]: isAttending,
+      [guestId]: isAttending,
     }));
   };
 
   // Set dietary restriction for a member
-  const setMemberDietary = (member, restriction) => {
+  const setMemberDietary = (guestId, restriction) => {
     setDietary((prev) => ({
       ...prev,
-      [member]: restriction,
+      [guestId]: restriction,
     }));
   };
 
@@ -117,29 +191,33 @@ export default function RSVP() {
       .join('&');
   };
 
+  const guestLabels = selectedGuests.map((guest) => getGuestLabel(guest));
+
   // Handle final RSVP submission
   const handleSubmitRSVP = async (e) => {
     e.preventDefault();
+    if (selectedGuests.length === 0) return;
+
     setIsSubmitting(true);
     setSubmitError(null);
 
-    // Format submission payload
-    const hasAnyAttending = selectedParty.partyMembers.some((member) => attendance[member]);
+    // Format submission payload using the existing Sheet/Netlify field names
+    const hasAnyAttending = selectedGuests.some((guest) => attendance[guest.id]);
 
-    const attendanceSummary = selectedParty.partyMembers
-      .map((member) => `${member}: ${attendance[member] ? 'Attending' : 'Declined'}`)
+    const attendanceSummary = selectedGuests
+      .map((guest) => `${getGuestLabel(guest)}: ${attendance[guest.id] ? 'Attending' : 'Declined'}`)
       .join(' | ');
 
     const dietarySummary = hasAnyAttending
-      ? selectedParty.partyMembers
-          .map((member) => `${member}: ${attendance[member] ? (dietary[member] || 'No Restrictions') : 'Declined'}`)
+      ? selectedGuests
+          .map((guest) => `${getGuestLabel(guest)}: ${attendance[guest.id] ? (dietary[guest.id] || 'No Restrictions') : 'Declined'}`)
           .join(' | ') + (generalDietary.trim() ? ` (Note: ${generalDietary.trim()})` : '')
       : 'N/A (All Declined)';
 
     const submissionData = {
       'form-name': rsvp.formName,
-      guest_name: selectedParty.primaryName,
-      party_members: selectedParty.partyMembers.join(', '),
+      guest_name: guestLabels[0],
+      party_members: guestLabels.join(', '),
       attendance: attendanceSummary,
       dietary_restrictions: dietarySummary,
       notes: '',
@@ -190,7 +268,7 @@ export default function RSVP() {
 
   // Reset form to search again
   const handleReset = () => {
-    setSelectedParty(null);
+    setSelectedGuests([]);
     setSearchQuery('');
     setSuggestions([]);
     setIsSubmitted(false);
@@ -198,11 +276,12 @@ export default function RSVP() {
     setDietary({});
     setGeneralDietary('');
     setSubmitError(null);
+    setSearchError(false);
+    setAlreadyAddedMessage('');
   };
 
-  const hasAnyAttending = selectedParty
-    ? selectedParty.partyMembers.some((member) => attendance[member])
-    : false;
+  const hasAnyAttending = selectedGuests.some((guest) => attendance[guest.id]);
+  const thankYouName = selectedGuests[0]?.name || 'friends';
 
   return (
     <section id="rsvp" className="py-20 lg:py-28 bg-[#FAF7F2] relative">
@@ -225,7 +304,7 @@ export default function RSVP() {
 
         {/* RSVP Card Container */}
         <div className="bg-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-[#E8DFD1] shadow-card">
-          {/* STEP 3: Submitted Confirmation State */}
+          {/* Submitted Confirmation State */}
           {isSubmitted ? (
             <div className="text-center py-8 space-y-6 animate-in fade-in zoom-in-95 duration-300">
               <div className="w-16 h-16 rounded-full bg-green-50 border border-green-200 text-green-600 flex items-center justify-center mx-auto">
@@ -234,7 +313,7 @@ export default function RSVP() {
 
               <div>
                 <h3 className="font-serif text-3xl sm:text-4xl text-[#4A3F35] font-normal">
-                  Thank You, {selectedParty.primaryName}!
+                  Thank You, {thankYouName}!
                 </h3>
                 <p className="text-[#6C5840] text-sm sm:text-base font-light mt-2 max-w-md mx-auto">
                   Your RSVP response has been successfully recorded. We are so grateful for your presence in our lives!
@@ -246,17 +325,17 @@ export default function RSVP() {
                 <h4 className="text-xs uppercase tracking-wider text-[#8C7A6B] font-semibold border-b border-[#E8DFD1]/60 pb-2">
                   RSVP Summary
                 </h4>
-                {selectedParty.partyMembers.map((member) => (
-                  <div key={member} className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-[#4A3F35]">{member}</span>
+                {selectedGuests.map((guest) => (
+                  <div key={guest.id} className="flex items-center justify-between text-sm gap-3">
+                    <span className="font-medium text-[#4A3F35]">{getGuestDisplayName(guest)}</span>
                     <span
                       className={`px-3 py-0.5 rounded-full text-xs font-semibold ${
-                        attendance[member]
+                        attendance[guest.id]
                           ? 'bg-green-100 text-green-800'
                           : 'bg-[#EDE3D5] text-[#7A644A]'
                       }`}
                     >
-                      {attendance[member] ? 'Attending' : 'Declined'}
+                      {attendance[guest.id] ? 'Attending' : 'Declined'}
                     </span>
                   </div>
                 ))}
@@ -278,245 +357,254 @@ export default function RSVP() {
                 </button>
               </div>
             </div>
-          ) : !selectedParty ? (
-            /* STEP 1: Guest Search & Verification */
-            <div className="max-w-xl mx-auto space-y-6">
-              <div className="text-center space-y-2">
-                <h3 className="font-serif text-2xl sm:text-3xl text-[#4A3F35] font-normal">
-                  Find Your Invitation
-                </h3>
-                <p className="text-[#8C7A6B] text-xs sm:text-sm font-light">
-                  Type your first and last name as written on your invitation envelope.
-                </p>
-              </div>
-
-              <form onSubmit={handleSearchSubmit} className="relative">
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    placeholder="e.g. Alex, Philip..."
-                    className="w-full pl-11 pr-28 py-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] text-[#4A3F35] text-sm focus:outline-none focus:ring-2 focus:ring-[#C5A880]/50 focus:border-[#C5A880] transition-all"
-                  />
-                  <Search className="w-5 h-5 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <button
-                    type="submit"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-xl bg-[#4A3F35] text-[#FAF7F2] text-xs uppercase tracking-wider font-semibold hover:bg-[#32281D] transition-colors"
-                  >
-                    Find
-                  </button>
-                </div>
-
-                {/* Auto-complete Suggestions Dropdown */}
-                {suggestions.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-[#E8DFD1] divide-y divide-[#E8DFD1]/60 z-20 overflow-hidden animate-in fade-in slide-in-from-top-2">
-                    {suggestions.map((party) => (
-                      <button
-                        key={party.id}
-                        type="button"
-                        onClick={() => handleSelectParty(party)}
-                        className="w-full p-4 text-left hover:bg-[#FAF7F2] transition-colors flex items-center justify-between"
-                      >
-                        <div>
-                          <div className="font-serif text-lg text-[#4A3F35]">{party.primaryName}</div>
-                          <div className="text-xs text-[#8C7A6B] font-light">
-                            Party of {party.partySize} ({party.partyMembers.join(', ')})
-                          </div>
-                        </div>
-                        <span className="text-xs text-[#C5A880] uppercase tracking-wider font-semibold">
-                          Select &rarr;
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </form>
-
-              {/* No match error alert */}
-              {searchError && (
-                <div className="p-4 rounded-2xl bg-[#F4EFE6] border border-[#E8DFD1] flex items-start space-x-3 text-xs text-[#6C5840] leading-relaxed animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 text-[#8C7A6B] flex-shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-[#4A3F35] block mb-0.5">
-                      Invitation Not Found
-                    </span>
-                    We could not find an invitation under &quot;{searchQuery}&quot;. To keep our celebration intimate, our guest list is strictly reserved for named invitees. If there might be a spelling discrepancy, please try searching with just your last name or contact {couple.bride} & {couple.groom}.
-                  </div>
-                </div>
-              )}
-
-              {/* Helpful Sample Hint for Testing */}
-              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1]/60 text-center space-y-1.5">
-                <span className="text-[11px] uppercase tracking-widest text-[#8C7A6B] font-semibold block">
-                  Quick Demo Guests to Try:
-                </span>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  {['Alex', 'Philip', 'Helen', 'Zach'].map((sample) => (
-                    <button
-                      key={sample}
-                      type="button"
-                      onClick={() => {
-                        const match = guestList.find((g) => g.primaryName.includes(sample));
-                        if (match) handleSelectParty(match);
-                      }}
-                      className="px-2.5 py-1 rounded-full bg-white border border-[#E8DFD1] text-xs text-[#4A3F35] hover:bg-[#E8DFD1]/40 transition-colors"
-                    >
-                      {sample}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
           ) : (
-            /* STEP 2: Attendance & Details Form */
-            <form onSubmit={handleSubmitRSVP} className="space-y-8 animate-in fade-in duration-200">
-              {/* Party Header Banner */}
-              <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center space-x-1.5 text-xs uppercase tracking-wider text-[#C5A880] font-semibold mb-1">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>Reserved Reservation</span>
-                  </div>
+            <form onSubmit={handleSubmitRSVP} className="space-y-8">
+              {/* Guest Search */}
+              <div className="max-w-xl mx-auto space-y-6">
+                <div className="text-center space-y-2">
                   <h3 className="font-serif text-2xl sm:text-3xl text-[#4A3F35] font-normal">
-                    {selectedParty.primaryName}
+                    Find Your Invitation
                   </h3>
-                  <p className="text-xs text-[#8C7A6B] font-light mt-0.5">
-                    We have reserved <strong className="font-semibold text-[#4A3F35]">{selectedParty.partySize} seat{selectedParty.partySize > 1 ? 's' : ''}</strong> in your honor.
+                  <p className="text-[#8C7A6B] text-xs sm:text-sm font-light">
+                    Search by name, then add each invited guest you are RSVPing for. You can add more than one person and remove anyone added by mistake.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedParty(null)}
-                  className="text-xs uppercase tracking-wider text-[#8C7A6B] hover:text-[#4A3F35] underline"
-                >
-                  Not your party?
-                </button>
-              </div>
-
-              {/* Per-Guest Attendance & Dietary Selection */}
-              <div className="space-y-6">
-                <h4 className="font-serif text-xl text-[#4A3F35] font-normal border-b border-[#E8DFD1]/60 pb-2">
-                  Guest Responses
-                </h4>
-
-                {selectedParty.partyMembers.map((member, idx) => (
-                  <div
-                    key={member}
-                    className="p-5 rounded-2xl bg-[#FAF7F2]/60 border border-[#E8DFD1] space-y-4"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] uppercase tracking-wider text-[#8C7A6B] font-medium block">
-                          Guest {idx + 1}
-                        </span>
-                        <div className="font-serif text-xl text-[#4A3F35] font-normal">
-                          {member}
-                        </div>
-                      </div>
-
-                      {/* Attendance Buttons */}
-                      <div className="inline-flex rounded-xl bg-white p-1 border border-[#E8DFD1] shadow-xs">
-                        <button
-                          type="button"
-                          onClick={() => setMemberAttendance(member, true)}
-                          className={`flex items-center space-x-1.5 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${
-                            attendance[member]
-                              ? 'bg-[#4A3F35] text-[#FAF7F2] shadow-sm'
-                              : 'text-[#8C7A6B] hover:text-[#4A3F35]'
-                          }`}
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Attending</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMemberAttendance(member, false)}
-                          className={`flex items-center space-x-1.5 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${
-                            !attendance[member]
-                              ? 'bg-[#8C7A6B] text-[#FAF7F2] shadow-sm'
-                              : 'text-[#8C7A6B] hover:text-[#4A3F35]'
-                          }`}
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Declining</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Dietary Restrictions (shown if attending) */}
-                    {attendance[member] && (
-                      <div className="pt-3 border-t border-[#E8DFD1]/60 flex flex-col sm:flex-row sm:items-center gap-3 animate-in fade-in">
-                        <span className="text-xs text-[#8C7A6B] font-medium flex items-center space-x-1.5 flex-shrink-0">
-                          <Utensils className="w-3.5 h-3.5 text-[#C5A880]" />
-                          <span>Dietary Needs:</span>
-                        </span>
-                        <select
-                          value={dietary[member] || 'No Restrictions'}
-                          onChange={(e) => setMemberDietary(member, e.target.value)}
-                          className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-white border border-[#E8DFD1] text-xs text-[#4A3F35] focus:outline-none focus:ring-1 focus:ring-[#C5A880]"
-                        >
-                          {rsvp.dietaryOptions.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
+                <div className="relative">
+                  <div className="relative">
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={handleSearchChange}
+                      onCompositionStart={handleCompositionStart}
+                      onCompositionEnd={handleCompositionEnd}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          if (isComposingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) {
+                            return;
+                          }
+                          e.preventDefault();
+                          handleSearchSubmit(e);
+                        }
+                      }}
+                      placeholder="e.g. Sam Liu, Huiling Huang, 黄惠玲..."
+                      autoComplete="off"
+                      className="w-full pl-11 pr-28 py-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] text-[#4A3F35] text-sm focus:outline-none focus:ring-2 focus:ring-[#C5A880]/50 focus:border-[#C5A880] transition-all"
+                    />
+                    <Search className="w-5 h-5 text-[#8C7A6B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <button
+                      type="button"
+                      onClick={handleSearchSubmit}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-xl bg-[#4A3F35] text-[#FAF7F2] text-xs uppercase tracking-wider font-semibold hover:bg-[#32281D] transition-colors"
+                    >
+                      Find
+                    </button>
                   </div>
-                ))}
-              </div>
 
-              {/* Additional Dietary Instructions (hidden if declining) */}
-              {hasAnyAttending && (
-                <div className="animate-in fade-in duration-200">
-                  <label className="block text-xs uppercase tracking-wider text-[#8C7A6B] font-semibold mb-1">
-                    Special Dietary Instructions / Severe Allergies (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={generalDietary}
-                    onChange={(e) => setGeneralDietary(e.target.value)}
-                    placeholder="e.g. Severe peanut allergy, celiac gluten-free..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E8DFD1] text-xs text-[#4A3F35] focus:outline-none focus:ring-1 focus:ring-[#C5A880]"
-                  />
-                </div>
-              )}
-
-              {/* Error warning if submit fails */}
-              {submitError && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-                  {submitError}
-                </div>
-              )}
-
-              {/* Submit Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#E8DFD1]/80">
-                <button
-                  type="button"
-                  onClick={() => setSelectedParty(null)}
-                  className="text-xs uppercase tracking-wider text-[#8C7A6B] hover:text-[#4A3F35] transition-colors"
-                >
-                  &larr; Back to Search
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-8 py-3.5 rounded-full bg-[#4A3F35] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold hover:bg-[#32281D] active:scale-95 transition-all shadow-md disabled:opacity-60"
-                >
-                  {isSubmitting ? (
-                    <span>Submitting RSVP...</span>
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Confirm & Submit RSVP</span>
-                    </>
+                  {/* Auto-complete Suggestions Dropdown */}
+                  {suggestions.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-[#E8DFD1] divide-y divide-[#E8DFD1]/60 z-20 overflow-hidden max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-2">
+                      {suggestions.map((guest) => (
+                        <button
+                          key={guest.id}
+                          type="button"
+                          onClick={() => addGuest(guest)}
+                          className="w-full p-4 text-left hover:bg-[#FAF7F2] transition-colors flex items-center justify-between gap-3"
+                        >
+                          <div>
+                            <div className="font-serif text-lg text-[#4A3F35]">{getGuestDisplayName(guest)}</div>
+                            <div className="text-xs text-[#8C7A6B] font-light">
+                              {getGuestHint(guest)}
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center space-x-1 text-xs text-[#C5A880] uppercase tracking-wider font-semibold flex-shrink-0">
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Add</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   )}
-                </button>
+                </div>
+
+                {/* No match error alert */}
+                {searchError && (
+                  <div className="p-4 rounded-2xl bg-[#F4EFE6] border border-[#E8DFD1] flex items-start space-x-3 text-xs text-[#6C5840] leading-relaxed animate-in fade-in">
+                    <AlertCircle className="w-4 h-4 text-[#8C7A6B] flex-shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-[#4A3F35] block mb-0.5">
+                        Invitation Not Found
+                      </span>
+                      We could not find an invitation under &quot;{searchQuery}&quot;. To keep our celebration intimate, our guest list is strictly reserved for named invitees. If there might be a spelling discrepancy, please try searching with just your last name or contact {couple.bride} & {couple.groom}.
+                    </div>
+                  </div>
+                )}
+
+                {alreadyAddedMessage && (
+                  <div className="p-4 rounded-2xl bg-[#F4EFE6] border border-[#E8DFD1] text-xs text-[#6C5840] leading-relaxed">
+                    {alreadyAddedMessage}
+                  </div>
+                )}
               </div>
+
+              {selectedGuests.length > 0 && (
+                <>
+                  {/* Selected guests banner */}
+                  <div className="p-6 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="inline-flex items-center space-x-1.5 text-xs uppercase tracking-wider text-[#C5A880] font-semibold mb-1">
+                        <Users className="w-3.5 h-3.5" />
+                        <span>Guests on this RSVP</span>
+                      </div>
+                      <h3 className="font-serif text-2xl sm:text-3xl text-[#4A3F35] font-normal">
+                        {selectedGuests.length} {selectedGuests.length === 1 ? 'guest' : 'guests'}
+                      </h3>
+                      <p className="text-xs text-[#8C7A6B] font-light mt-0.5">
+                        Set attendance and dietary notes for each person, then submit once.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Per-Guest Attendance & Dietary Selection */}
+                  <div className="space-y-6">
+                    <h4 className="font-serif text-xl text-[#4A3F35] font-normal border-b border-[#E8DFD1]/60 pb-2">
+                      Guest Responses
+                    </h4>
+
+                    {selectedGuests.map((guest, idx) => (
+                      <div
+                        key={guest.id}
+                        className="p-5 rounded-2xl bg-[#FAF7F2]/60 border border-[#E8DFD1] space-y-4"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <span className="text-[11px] uppercase tracking-wider text-[#8C7A6B] font-medium block">
+                              Guest {idx + 1}
+                            </span>
+                            <div className="font-serif text-xl text-[#4A3F35] font-normal">
+                              {getGuestDisplayName(guest)}
+                            </div>
+                            <div className="text-xs text-[#8C7A6B] font-light mt-0.5">
+                              {getGuestHint(guest)}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            {/* Attendance Buttons */}
+                            <div className="inline-flex rounded-xl bg-white p-1 border border-[#E8DFD1] shadow-xs">
+                              <button
+                                type="button"
+                                onClick={() => setMemberAttendance(guest.id, true)}
+                                className={`flex items-center space-x-1.5 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${
+                                  attendance[guest.id]
+                                    ? 'bg-[#4A3F35] text-[#FAF7F2] shadow-sm'
+                                    : 'text-[#8C7A6B] hover:text-[#4A3F35]'
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Attending</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setMemberAttendance(guest.id, false)}
+                                className={`flex items-center space-x-1.5 px-4 py-2 rounded-lg text-xs font-semibold tracking-wider uppercase transition-all ${
+                                  !attendance[guest.id]
+                                    ? 'bg-[#8C7A6B] text-[#FAF7F2] shadow-sm'
+                                    : 'text-[#8C7A6B] hover:text-[#4A3F35]'
+                                }`}
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Declining</span>
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => removeGuest(guest.id)}
+                              className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl border border-[#E8DFD1] text-[#8C7A6B] text-xs uppercase tracking-wider font-medium hover:bg-white hover:text-[#4A3F35] transition-colors"
+                              aria-label={`Remove ${getGuestDisplayName(guest)} from this RSVP`}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Dietary Restrictions (shown if attending) */}
+                        {attendance[guest.id] && (
+                          <div className="pt-3 border-t border-[#E8DFD1]/60 flex flex-col sm:flex-row sm:items-center gap-3 animate-in fade-in">
+                            <span className="text-xs text-[#8C7A6B] font-medium flex items-center space-x-1.5 flex-shrink-0">
+                              <Utensils className="w-3.5 h-3.5 text-[#C5A880]" />
+                              <span>Dietary Needs:</span>
+                            </span>
+                            <select
+                              value={dietary[guest.id] || 'No Restrictions'}
+                              onChange={(e) => setMemberDietary(guest.id, e.target.value)}
+                              className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-white border border-[#E8DFD1] text-xs text-[#4A3F35] focus:outline-none focus:ring-1 focus:ring-[#C5A880]"
+                            >
+                              {rsvp.dietaryOptions.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Additional Dietary Instructions (hidden if declining) */}
+                  {hasAnyAttending && (
+                    <div className="animate-in fade-in duration-200">
+                      <label className="block text-xs uppercase tracking-wider text-[#8C7A6B] font-semibold mb-1">
+                        Special Dietary Instructions / Severe Allergies (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={generalDietary}
+                        onChange={(e) => setGeneralDietary(e.target.value)}
+                        placeholder="e.g. Severe peanut allergy, celiac gluten-free..."
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E8DFD1] text-xs text-[#4A3F35] focus:outline-none focus:ring-1 focus:ring-[#C5A880]"
+                      />
+                    </div>
+                  )}
+
+                  {/* Error warning if submit fails */}
+                  {submitError && (
+                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                      {submitError}
+                    </div>
+                  )}
+
+                  {/* Submit Buttons */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#E8DFD1]/80">
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="text-xs uppercase tracking-wider text-[#8C7A6B] hover:text-[#4A3F35] transition-colors"
+                    >
+                      Clear guests
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-8 py-3.5 rounded-full bg-[#4A3F35] text-[#FAF7F2] text-xs uppercase tracking-widest font-semibold hover:bg-[#32281D] active:scale-95 transition-all shadow-md disabled:opacity-60"
+                    >
+                      {isSubmitting ? (
+                        <span>Submitting RSVP...</span>
+                      ) : (
+                        <>
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Confirm & Submit RSVP</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
             </form>
           )}
         </div>
