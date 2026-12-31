@@ -103,11 +103,10 @@ Open `src/data/guestsData.js` to add invited guests. Each entry is one person:
   id: "guest-jane-smith",
   name: "Jane Smith",
   chineseName: "",
-  note: "",
   side: "Ben"
 }
 ```
-Parenthetical notes from the guest list can go in `note` as display hints. If a guest has Chinese characters, put them in `chineseName`. Search matches the English/pinyin name and the characters, including partial character input.
+If a guest has Chinese characters, put them in `chineseName`. Search matches the English/pinyin name and the characters, including partial character input. Relationship notes are not shown.
 
 ---
 
