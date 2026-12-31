@@ -22,9 +22,9 @@ A wedding invitation website built with **React**, **Vite**, **Tailwind CSS**, a
   - Interactive QR codes for Venmo / Zelle, 1-click handle copying, and mobile deep-link buttons.
 - **FAQ Accordion**: Upfront answers for plus-ones (strictly named guests), children policy (adults-only), dress code, and parking.
 - **Strict Guest List RSVP System**:
-  - Auto-complete search against guest database (`guestsData.js`).
-  - Household/Party grouping (e.g. couples/families can RSVP together).
-  - Individual attendance status (Attending / Declining) for each party member.
+  - Auto-complete search against the invited guest list (`guestsData.js`).
+  - One person can search and add any invited guests by name, then remove anyone added by mistake.
+  - Individual attendance status (Attending / Declining) for each selected guest.
   - Dietary restrictions selector and custom note field.
   - Celebration confetti burst on submission.
   - Dual backend support: **Netlify Forms (native CSV export)** + optional **Google Sheets Webhook**.
@@ -58,8 +58,8 @@ wedding-site/
 │       ├── Logistics.jsx      # Venue, calendar sync, & schedule flow
 │       ├── Registry.jsx       # 3 Cash funds, QR codes, & deep links
 │       ├── FAQ.jsx            # Accordion FAQ
-│       ├── RSVP.jsx           # Strict guest lookup & RSVP submission
-│       └── Footer.jsx         # Sign-off, hashtag, & back-to-top
+│       ├── RSVP.jsx           # Guest search, multi-guest RSVP, & submission
+│       └── Footer.jsx         # Sign-off & back-to-top
 ```
 
 ---
@@ -97,16 +97,16 @@ Open `src/data/weddingConfig.js` to change:
 - FAQ questions and answers
 
 ### 2. Guest List
-Open `src/data/guestsData.js` to add your invited guests:
+Open `src/data/guestsData.js` to add invited guests. Each entry is one person:
 ```javascript
 {
-  id: "guest-1",
-  primaryName: "Jane Smith",
-  partyMembers: ["Jane Smith", "John Smith"],
-  partySize: 2,
-  group: "Family"
+  id: "guest-jane-smith",
+  name: "Jane Smith",
+  chineseName: "",
+  side: "Ben"
 }
 ```
+If a guest has Chinese characters, put them in `chineseName`. Search matches the English/pinyin name and the characters, including partial character input. Relationship notes are not shown.
 
 ---
 
