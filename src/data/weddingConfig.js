@@ -250,7 +250,7 @@ export const weddingConfig = {
       {
         id: "faq-1",
         question: "Are plus-ones allowed?",
-        answer: "To keep our celebration intimate and meaningful, our invitations and reserved seats are strictly for the named guests on your invitation envelope and online RSVP lookup. If your reservation includes a spouse or partner, their name will appear when you search your name in the RSVP form.",
+        answer: "To keep our celebration intimate and meaningful, our invitations and reserved seats are strictly for named guests. When you RSVP, search the guest list and add each invited person by name. If a spouse or partner is invited, their name will appear in the search.",
       },
       {
         id: "faq-3",
@@ -286,7 +286,7 @@ export const weddingConfig = {
   // RSVP Form & Submission Settings
   rsvp: {
     sectionTitle: "RSVP",
-    sectionSubtitle: "Please enter your name to find your invitation and confirm your attendance by May 27, 2027.",
+    sectionSubtitle: "Search the guest list, add each person you are RSVPing for, and confirm attendance by May 27, 2027.",
     formName: "wedding-rsvp",
     // Google Sheets Webhook URL
     googleSheetWebhookUrl: "https://script.google.com/macros/s/AKfycbyCG7fV1QJyG1nUlGxYzK-vpzegx_sJ_e6cfO5mozZjY00ti-KvQJ8re1Il15s6OMrMaw/exec",
