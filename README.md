@@ -27,7 +27,7 @@ A wedding invitation website built with **React**, **Vite**, **Tailwind CSS**, a
   - Individual attendance status (Attending / Declining) for each selected guest.
   - Dietary restrictions selector and custom note field.
   - Celebration confetti burst on submission.
-  - Dual backend support: **Netlify Forms (native CSV export)** + optional **Google Sheets Webhook**.
+  - RSVP submissions go to the **Google Sheets Webhook**.
 
 ---
 
@@ -35,8 +35,8 @@ A wedding invitation website built with **React**, **Vite**, **Tailwind CSS**, a
 
 ```text
 wedding-site/
-├── index.html                 # Entry HTML with Google Fonts & Netlify hidden form
-├── netlify.toml               # Netlify build configuration & SPA redirects
+├── index.html                 # Entry HTML with Google Fonts
+├── wrangler.jsonc             # Cloudflare Workers static-assets deploy config
 ├── package.json               # Dependencies and build scripts
 ├── postcss.config.js          # PostCSS configuration
 ├── tailwind.config.js         # Custom warm-beige palette & luxury styling
@@ -110,41 +110,28 @@ If a guest has Chinese characters, put them in `chineseName`. Search matches the
 
 ---
 
-## Deploying to Netlify
+## Deploying to Cloudflare Workers
 
-### Option A: Via GitHub (Recommended)
-1. Commit and push your changes to your GitHub repository:
-   ```bash
-   git add .
-   git commit -m "Build wedding website"
-   git push origin main
-   ```
-2. Go to [Netlify](https://app.netlify.com) and click **"Add new site"** &rarr; **"Import an existing project"**.
-3. Select your repository `besaliu/wedding-site`.
-4. Netlify will automatically detect settings from `netlify.toml`:
-   - **Build command**: `npm run build`
-   - **Publish directory**: `dist`
-5. Click **Deploy Site**.
+Cloudflare Workers Builds is connected to `besaliu/wedding-site` on `main`:
+- **Build command**: `npm run build`
+- **Deploy command**: `npx wrangler deploy`
+- **Root directory**: `/`
 
-### Option B: Netlify CLI
+`wrangler.jsonc` names the Worker `wedding-site`, serves the Vite build from `./dist`, and uses single-page-application fallback for client-side routes. `workers_dev` is enabled so the site is reachable on its `workers.dev` URL. The custom domains `benandcristalyn.bond` and `www.benandcristalyn.bond` are declared as Worker custom domains so deploys keep them attached. An empty `previews` block is included so Cloudflare branch builds can run `npx wrangler preview`.
+
+A push to `main` builds and deploys automatically. To deploy from a machine that is already logged in to Cloudflare:
 ```bash
-npm install -g netlify-cli
-netlify login
-netlify deploy --prod --dir=dist
+npm run build
+npx wrangler deploy
 ```
 
 ---
 
-## Managing RSVPs & Exporting to CSV
+## Managing RSVPs
 
-### 1. Native Netlify Forms (Zero Setup)
-When guests submit the RSVP form on your live Netlify site:
-1. Log in to [app.netlify.com](https://app.netlify.com).
-2. Click your wedding site and navigate to the **Forms** tab.
-3. You will see all submissions under the form name `wedding-rsvp`.
-4. Click **"Download CSV"** to export all attendee responses, party members, and dietary needs directly into Excel / Google Sheets!
+RSVP submissions are posted to the Google Sheets webhook configured in `src/data/weddingConfig.js`.
 
-### 2. (Optional) Live Google Sheets Webhook
+### Google Sheets Webhook
 If you want submissions to instantly append rows directly into a Google Sheet in real-time:
 1. Open a new Google Sheet.
 2. Go to **Extensions** &rarr; **Apps Script**.

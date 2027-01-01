@@ -193,13 +193,6 @@ export default function RSVP() {
     }
   };
 
-  // Helper to encode form data for Netlify Forms
-  const encodeFormData = (data) => {
-    return Object.keys(data)
-      .map((key) => encodeURIComponent(key) + '=' + encodeURIComponent(data[key]))
-      .join('&');
-  };
-
   const guestLabels = selectedGuests.map((guest) => getGuestLabel(guest));
 
   // Handle final RSVP submission
@@ -210,7 +203,7 @@ export default function RSVP() {
     setIsSubmitting(true);
     setSubmitError(null);
 
-    // Format submission payload using the existing Sheet/Netlify field names
+    // Format submission payload using the existing Google Sheets field names
     const hasAnyAttending = selectedGuests.some((guest) => attendance[guest.id]);
 
     const attendanceSummary = selectedGuests
@@ -241,29 +234,18 @@ export default function RSVP() {
     };
 
     try {
-      // 1. Post to Google Sheets Webhook
-      if (rsvp.googleSheetWebhookUrl) {
-        fetch(rsvp.googleSheetWebhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(submissionData),
-        }).catch((err) => {
-          console.warn('Google Sheets Webhook submission error (handled gracefully):', err);
-        });
+      if (!rsvp.googleSheetWebhookUrl) {
+        throw new Error('RSVP webhook is not configured');
       }
 
-      // 2. Submit to Netlify Forms (for production hosting)
-      try {
-        await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: encodeFormData(submissionData),
-        });
-      } catch (netlifyErr) {
-        // Ignored on local dev environment
-        console.warn('Netlify form submission note:', netlifyErr);
-      }
+      // no-cors keeps the existing Apps Script webhook working from the browser.
+      // A completed send is treated as success because the opaque response cannot be read.
+      await fetch(rsvp.googleSheetWebhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(submissionData),
+      });
 
       setIsSubmitted(true);
       triggerConfetti();
