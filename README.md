@@ -117,7 +117,7 @@ Cloudflare Workers Builds is connected to `besaliu/wedding-site` on `main`:
 - **Deploy command**: `npx wrangler deploy`
 - **Root directory**: `/`
 
-`wrangler.jsonc` names the Worker `wedding-site`, serves the Vite build from `./dist`, and uses single-page-application fallback for client-side routes. `workers_dev` is enabled so the site is reachable on its `workers.dev` URL. The custom domains `benandcristalyn.bond` and `www.benandcristalyn.bond` are declared as Worker custom domains so deploys keep them attached.
+`wrangler.jsonc` names the Worker `wedding-site`, serves the Vite build from `./dist`, and uses single-page-application fallback for client-side routes. `workers_dev` is enabled so the site is reachable on its `workers.dev` URL. The custom domains `benandcristalyn.bond` and `www.benandcristalyn.bond` are declared as Worker custom domains so deploys keep them attached. An empty `previews` block is included so Cloudflare branch builds can run `npx wrangler preview`.
 
 A push to `main` builds and deploys automatically. To deploy from a machine that is already logged in to Cloudflare:
 ```bash
